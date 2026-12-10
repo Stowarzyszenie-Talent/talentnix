@@ -8,8 +8,12 @@
     url = "github:nix-community/home-namager";
     inputs.nixpkgs.follows = "nixpkgs";
   };
+  inputs.talentcfg = {
+    url = "git+https://git.kuraczyk.net/st/talentcfg-client.git?ref=main";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
-  outputs = { self, nixpkgs, home-manager, talentnix, ... }: {
+  outputs = { self, nixpkgs, home-manager, talentnix, talentcfg, ... }: {
     nixosConfigurations."&hostname&" = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -24,6 +28,19 @@
           talent.wifiLock = "&wifiLock&";
         })
         talentnix.nixosModules.default
+        talentcfg.nixosModules.default
+        {
+          services.talentcfg-client = {
+            enable = true;
+            servers = [
+              {
+                name = "flash";
+                url = "https://flash.talent.edu.pl:8125";
+                fingerprint = "SHA256:mTPKJpkIRms8boy72VS2/5wN/6Zl/vKTyRE6aeeIi2E";
+              }
+            ];
+          };
+        }
       ];
     };
   };

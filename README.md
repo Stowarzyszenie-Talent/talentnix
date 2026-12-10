@@ -35,9 +35,7 @@ To fetch password hashes automatically, set `SET_GRUB_PWD=true` with `GRUB_PWD_F
 
 ### talentcfg-client
 
-The [talentcfg client](https://git.kuraczyk.net/st/talentcfg-client) comes from the `talentcfg-client` flake input and is installed on every talentop. The ISO carries it already built, so installing does not compile it. The service polls `https://flash.talent.edu.pl:8125` by default; a host can replace the list in `services.talentcfg-client.servers`.
-
-To ship a new client version, run `nix flake update talentcfg-client` and build a new ISO. Talentops updated with `talentctl update` build the new client themselves.
+Each talentop's `/etc/nixos/flake.nix` adds the [talentcfg client](https://git.kuraczyk.net/st/talentcfg-client) as its own `talentcfg` input and configures the service there (see `installer/template/flake.nix`). The ISO carries the client already built from this repo's `talentcfg-client` input, so installing does not compile it. To ship a new client version on the ISO, run `nix flake update talentcfg-client` here and build a new ISO.
 
 ### Updating
 
