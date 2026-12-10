@@ -33,6 +33,10 @@ The installer reads per-host settings from `/config/<MAC>` and the hostname from
 
 To fetch password hashes automatically, set `SET_GRUB_PWD=true` with `GRUB_PWD_FILE`, and `SET_ROOT_PWD=true` with `ROOT_PWD_FILE`, in the per-host configuration. Both files must be served over HTTPS and contain one line. The GRUB file takes a `grub-mkpasswd-pbkdf2` hash, and the root file takes a yescrypt or SHA-512 crypt hash. The installer prompts for a password if automatic fetching is disabled, the URL is missing, the download fails, or the hash is invalid. Both hashes are stored under `/var/lib/talentnix` on the installed system.
 
+### talentcfg-client
+
+Each talentop's `/etc/nixos/flake.nix` adds the [talentcfg client](https://git.kuraczyk.net/st/talentcfg-client) as its own `talentcfg` input and configures the service there (see `installer/template/flake.nix`). The ISO carries the client already built from this repo's `talentcfg-client` input, so installing does not compile it. To ship a new client version on the ISO, run `nix flake update talentcfg-client` here and build a new ISO.
+
 ### Updating
 
 If the nixos release in this repo was changed, then it is preferable to
