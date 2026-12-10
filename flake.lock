@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "crane": {
+      "locked": {
+        "lastModified": 1779041105,
+        "narHash": "sha256-nnGD2f8OlAZT2i5OfwikJsw+ifWfiA4d6A8BWlgOXV0=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "10e6e3cb966f7cfcc789fe5eee7a85f3188ce08b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "ref": "v0.23.4",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -39,8 +55,34 @@
     },
     "root": {
       "inputs": {
+        "crane": "crane",
         "home-manager": "home-manager",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "talentcfg-client": "talentcfg-client"
+      }
+    },
+    "talentcfg-client": {
+      "inputs": {
+        "crane": [
+          "crane"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796132714,
+        "narHash": "sha256-TuXTGJms8JsnCBvwa98rTVxMDI3CGMmDRPMaHtNpctQ=",
+        "ref": "main",
+        "rev": "b209542fe6757d868536131c1179f36d8b80b56a",
+        "revCount": 29,
+        "type": "git",
+        "url": "https://git.kuraczyk.net/st/talentcfg-client.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "https://git.kuraczyk.net/st/talentcfg-client.git"
       }
     }
   },

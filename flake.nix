@@ -6,11 +6,20 @@
     url = "github:nix-community/home-manager/release-25.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
+  inputs.talentcfg-client = {
+    url = "git+https://git.kuraczyk.net/st/talentcfg-client.git?ref=main";
+    inputs.nixpkgs.follows = "nixpkgs";
+    inputs.crane.follows = "crane";
+  };
+  # crane 0.24 dropped support for nixpkgs-25.11; move this together with nixpkgs.
+  inputs.crane.url = "github:ipetkov/crane/v0.23.4";
 
-  outputs = { self, nixpkgs, home-manager, ... }: {
+  outputs = { self, nixpkgs, home-manager, talentcfg-client, ... }: {
     nixosModules.default = {
       imports = [
         home-manager.nixosModules.home-manager
+        talentcfg-client.nixosModules.default
+        ./system/talentcfg.nix
         ./system/options.nix
         ./system/configuration.nix
         ./system/home.nix
@@ -19,7 +28,7 @@
     nixosConfigurations.installer-x86_64-linux = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = {
-        inherit nixpkgs home-manager;
+        inherit nixpkgs home-manager talentcfg-client;
         talentnix = self;
       };
       modules = [

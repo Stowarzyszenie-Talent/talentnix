@@ -289,13 +289,15 @@ if [ "$poweroffAfterInstall" == "" ]; then
 fi
 
 # Copy this repository to the target's nix store and override the talentnix input so that installation can be performed without having access to this repository.
-nix copy --offline --no-require-sigs --to /mnt @this@ @nixpkgs@ @hm@ @partialSystem@
+nix copy --offline --no-require-sigs --to /mnt @this@ @nixpkgs@ @hm@ @talentcfgClient@ @crane@ @partialSystem@
 (
     cd /mnt/etc/nixos;
     nix flake lock --offline --no-use-registries \
         --override-input talentnix @this@ \
         --override-input nixpkgs @nixpkgs@ \
-        --override-input home-manager @hm@
+        --override-input home-manager @hm@ \
+        --override-input talentnix/talentcfg-client @talentcfgClient@ \
+        --override-input talentnix/crane @crane@
 )
 
 nixos-install --no-channel-copy --no-root-password --flake /mnt/etc/nixos#"$hostname"
