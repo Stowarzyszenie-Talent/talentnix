@@ -1,11 +1,11 @@
 {
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-25.05";
-  inputs.talentnix = {
-    url = "github:Stowarzyszenie-Talent/talentnix";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-25.11";
+  inputs.home-manager = {
+    url = "github:nix-community/home-manager/release-25.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  inputs.home-manager = {
-    url = "github:nix-community/home-namager";
+  inputs.talentnix = {
+    url = "github:Stowarzyszenie-Talent/talentnix";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   inputs.talentcfg = {
@@ -34,7 +34,7 @@
             enable = true;
             servers = [
               {
-                name = "flash";
+                name = "remote01";
                 url = "https://flash.talent.edu.pl:8125";
                 fingerprint = "SHA256:mTPKJpkIRms8boy72VS2/5wN/6Zl/vKTyRE6aeeIi2E";
               }

@@ -31,6 +31,11 @@ in
 
   time.timeZone = "Europe/Warsaw";
 
+  services.chrony = {
+    enable = true;
+    servers = [ "1.1.1.1" "2.nixos.pool.ntp.org" "0.arch.pool.ntp.org" "192.168.1.1" "10.0.0.1"];
+  };
+
   networking.networkmanager.enable = config.talent.wifiLock == "";
   networking.wireless = lib.mkIf (config.talent.wifiLock != "") {
     enable = true;
