@@ -69,18 +69,31 @@ in
     # Nowe laptopy nie beda sie gotowaly z VSC
     programs.vscode = {
       enable = true;
+      package = pkgs.vscodium;
       profiles.default.extensions = with pkgs.vscode-extensions; [
-        ms-vscode.cpptools
+        vadimcn.vscode-lldb
+        llvm-vs-code-extensions.vscode-clangd
         formulahendry.code-runner
       ];
+      profiles.default.userTasks = {
+        version = "2.0.0";
+        tasks = [{
+          label = "g++ debug";
+          type = "process";
+          command = "g++";
+          args = [
+            "-std=c++23" "-Wall" "-Wextra" "-O0" "-g"
+            "\${file}" "-o" "\${fileDirname}/\${fileBasenameNoExtension}"
+          ];
+          group = "build";
+          problemMatcher = [ ];
+        }];
+      };
       profiles.default.userSettings = {
         "workbench.startupEditor" = "none";
         "workbench.tips.enabled" = false;
-        "telemetry.telemetryLevel" = "off";
-        "jupyter.enabled" = false;
         "files.defaultLanguage" = "cpp";
         "update.mode" = "none";
-        "update.enableWindowsBackgroundUpdates" = false;
         "update.showReleaseNotes" = false;
         "extensions.autoUpdate" = false;
         "extensions.autoCheckUpdates" = false;
@@ -88,8 +101,21 @@ in
         "files.autoSave" = "onFocusChange";
         "chat.disableAIFeatures" = true;
 
-        "C_Cpp.default.cppStandard" = "c++23";
-        "C_Cpp.default.cStandard" = "c17";
+        "clangd.path" = "${pkgs.clang-tools}/bin/clangd";
+        "clangd.checkUpdates" = false;
+        "clangd.fallbackFlags" = [ "-std=c++23" ];
+        "launch" = {
+          version = "0.2.0";
+          configurations = [{
+            name = "C++: kompiluj i uruchom";
+            type = "lldb";
+            request = "launch";
+            program = "\${fileDirname}/\${fileBasenameNoExtension}";
+            cwd = "\${fileDirname}";
+            preLaunchTask = "g++ debug";
+            terminal = "integrated";
+          }];
+        };
 
         "code-runner.runInTerminal" = true;
         "code-runner.saveAllFilesBeforeRun" = true;
