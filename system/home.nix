@@ -67,8 +67,9 @@ in
     };
 
     # Nowe laptopy nie beda sie gotowaly z VSC
-    programs.vscodium = {
+    programs.vscode = {
       enable = true;
+      package = pkgs.vscodium;
       profiles.default.extensions = with pkgs.vscode-extensions; [
         vadimcn.vscode-lldb
         llvm-vs-code-extensions.vscode-clangd
