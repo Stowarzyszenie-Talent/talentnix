@@ -27,7 +27,7 @@ Steps:
      - pay attention to the prompt about clearing the user's home
      - if prompted, enter the GRUB password and the Linux root password from the `talentopy/root-install` entry in TalentPass
 
-Installation requires a writable disk of at least 32 GiB and replaces its partition table. The installer uses `systemd-repart` to size `/`, `/home`, `/worker` and swap according to the disk capacity, with at least 24 GiB for `/`. The BIOS boot and EFI partitions have fixed sizes.
+Installation replaces the disk's partition table. The installer uses `systemd-repart` (`installer/repart.d`) to size `/`, `/home`, `/worker` and swap according to the disk capacity, with at least 24 GiB for `/`. The BIOS boot and EFI partitions have fixed sizes. If the machine has a single disk of at least 300 GiB, the installer uses it without asking for the device path; otherwise it asks for the device.
 
 The installer reads per-host settings from `/config/<MAC>` and the hostname from `/hostname/<MAC>` under the Flash base URL. The base is `https://flash.talent.edu.pl/talentnix` on `master` and `https://flash.talent.edu.pl/oinix` on `oi`.
 

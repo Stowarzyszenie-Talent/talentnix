@@ -64,6 +64,7 @@ in
         bash
         nixos-install-tools
         coreutils
+        findutils
         dosfstools
         e2fsprogs
         grub2
