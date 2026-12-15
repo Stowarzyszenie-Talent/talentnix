@@ -1,9 +1,9 @@
 {
   inputs.nixpkgs = {
-    url = "github:NixOS/nixpkgs/release-25.11";
+    url = "github:NixOS/nixpkgs/release-26.11";
   };
   inputs.home-manager = {
-    url = "github:nix-community/home-manager/release-25.11";
+    url = "github:nix-community/home-manager/release-26.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   inputs.talentcfg-client = {

@@ -19,7 +19,6 @@ in
     efiSysMountPoint = "/boot/efi";
   };
   boot.loader.timeout = 1;
-  boot.initrd.verbose = false;
   boot.consoleLogLevel = 0;
   boot.kernelParams = [ "quiet" "udev.log_level=3" ];
 
@@ -130,7 +129,7 @@ in
     # utils
     zsh eza fzf ripgrep libarchive curl wget
     # ides and text editors
-    codeblocks emacs geany nano neovim xfce.mousepad vim-full
+    codeblocks emacs geany nano neovim mousepad vim-full
     # other dev stuff
     glibc.static gcc gdb valgrind git
     # calculators

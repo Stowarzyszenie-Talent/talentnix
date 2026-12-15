@@ -23,6 +23,7 @@ in
     services.network-manager-applet.enable = config.talent.wifiLock == "";
     programs.firefox = {
       enable = true;
+      configPath = ".mozilla/firefox";
       profiles.default = {
         id = 0;
         name = "Talentnix firefox profile";
@@ -100,16 +101,19 @@ in
     };
 
     # To nie działa do końca, bo potrza xfconf poniżej. Można zastąpić package'ami
-    gtk = {
+    gtk = let
+      arcDark = {
+        name = "Arc-Dark";
+        package = pkgs.arc-theme;
+      };
+    in {
       enable = true;
       iconTheme = {
         name = "Arc";
         package = pkgs.arc-icon-theme;
       };
-      theme = {
-        name = "Arc-Dark";
-        package = pkgs.arc-theme;
-      };
+      theme = arcDark;
+      gtk4.theme = arcDark;
     };
 
     xfconf.settings = {
