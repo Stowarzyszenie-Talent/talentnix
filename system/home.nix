@@ -3,6 +3,61 @@
 let
   obozUrl = "https://oboz.talent.edu.pl";
   wyzwUrl = "https://wyzwania.programuj.edu.pl";
+  cppKeyWhen = "(editorLangId == c || editorLangId == cpp) && !inDebugMode";
+  cCppCompileRun = pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+    mktplcRef = {
+      publisher = "danielpinto8zz6";
+      name = "c-cpp-compile-run";
+      version = "1.0.92";
+    };
+    vsix = pkgs.fetchurl {
+      name = "danielpinto8zz6-c-cpp-compile-run-1.0.92.vsix";
+      url = "https://open-vsx.org/api/danielpinto8zz6/c-cpp-compile-run/1.0.92/file/danielpinto8zz6.c-cpp-compile-run-1.0.92.vsix";
+      hash = "sha256-PFw+ANPiduRhNRTuEFm1aPUOTtSUtlpqFLajCx1+GUQ=";
+    };
+    nativeBuildInputs = [ pkgs.jq ];
+    postPatch = ''
+      jq --arg when '${cppKeyWhen}' \
+        '.contributes.keybindings = [{ key: "f5", command: "extension.Debug", when: $when }]
+          | .contributes.menus."editor/title/run" |= map(select(.command != "extension.CompileRun"))' \
+        package.json > package.json.new
+      mv package.json.new package.json
+      substituteInPlace dist/extension.js \
+        --replace-fail 'showAll(){this.statusBarItems.forEach(e=>e.show())}' 'showAll(){}'
+    '';
+  };
+  cppDebug = pkgs.vscode-utils.buildVscodeMarketplaceExtension {
+    mktplcRef = {
+      publisher = "KylinIdeTeam";
+      name = "cppdebug";
+      version = "0.4.0";
+    };
+    vsix = pkgs.fetchurl {
+      name = "KylinIdeTeam-cppdebug-0.4.0-linux-x64.vsix";
+      url = "https://open-vsx.org/api/KylinIdeTeam/cppdebug/linux-x64/0.4.0/file/KylinIdeTeam.cppdebug-0.4.0@linux-x64.vsix";
+      hash = "sha256-BJFnl7SNQ0ml8bB0KRNrwXGMRZK1AdpTwH5um6Mjd1o=";
+    };
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [ (lib.getLib pkgs.stdenv.cc.cc) pkgs.zlib ];
+    autoPatchelfIgnoreMissingDeps = [ "liblttng-ust.so.0" ];
+  };
+  codeRunner = pkgs.vscode-extensions.formulahendry.code-runner.overrideAttrs (old: {
+    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.jq ];
+    postPatch = (old.postPatch or "") + ''
+      jq --arg when '${cppKeyWhen}' \
+        '.contributes.keybindings += [{ key: "ctrl+f5", command: "code-runner.run", when: $when }]' \
+        package.json > package.json.new
+      mv package.json.new package.json
+    '';
+  });
+  vscodiumDefaultSettings = (pkgs.formats.json { }).generate "vscodium-default-settings" {
+    "workbench.startupEditor" = "none";
+    "workbench.tips.enabled" = false;
+    "files.defaultLanguage" = "cpp";
+    "files.autoSave" = "onFocusChange";
+    "extensions.ignoreRecommendations" = true;
+    "editor.inlayHints.enabled" = "off";
+  };
 in
 {
   home-manager.useGlobalPkgs = true;
@@ -68,37 +123,46 @@ in
     };
 
     # Nowe laptopy nie beda sie gotowaly z VSC
-    programs.vscode = {
+    programs.vscodium = {
       enable = true;
       profiles.default.extensions = with pkgs.vscode-extensions; [
-        ms-vscode.cpptools
-        formulahendry.code-runner
+        llvm-vs-code-extensions.vscode-clangd
+        codeRunner
+        cCppCompileRun
+        cppDebug
       ];
+      profiles.default.mutableUserSettings = true;
       profiles.default.userSettings = {
-        "workbench.startupEditor" = "none";
-        "workbench.tips.enabled" = false;
-        "telemetry.telemetryLevel" = "off";
-        "jupyter.enabled" = false;
-        "files.defaultLanguage" = "cpp";
-        "update.mode" = "none";
-        "update.enableWindowsBackgroundUpdates" = false;
         "update.showReleaseNotes" = false;
         "extensions.autoUpdate" = false;
         "extensions.autoCheckUpdates" = false;
-        "extensions.ignoreRecommendations" = true;
+        "security.workspace.trust.enabled" = false;
 
-        "github.copilot.enable" = false;
-
-        "C_Cpp.default.cppStandard" = "c++23";
-        "C_Cpp.default.cStandard" = "c17";
+        "clangd.path" = "${pkgs.clang-tools}/bin/clangd";
+        "clangd.checkUpdates" = false;
+        "clangd.fallbackFlags" = [ "-std=c++23" ];
 
         "code-runner.runInTerminal" = true;
         "code-runner.saveAllFilesBeforeRun" = true;
+        "code-runner.fileDirectoryAsCwd" = true;
+        "code-runner.ignoreSelection" = true;
         "code-runner.executorMap" = {
           "cpp" = "g++ -std=c++23 -Wall -Wextra -O2 -g $fileName -o $fileNameWithoutExt && ./$fileNameWithoutExt";
         };
+
+        "c-cpp-compile-run.cpp-flags" = "-std=c++23 -Wall -Wextra -O0 -g";
+        "c-cpp-compile-run.output-location" = "";
+        "c-cpp-compile-run.skip-if-compiled" = false;
+        "c-cpp-compile-run.debugger-path" = "${pkgs.gdb}/bin/gdb";
       };
     };
+
+    home.activation.vscodiumDefaultSettings = lib.hm.dag.entryBetween [ "vscodiumMutableUserSettings" ] [ "linkGeneration" ] ''
+      if [[ ! -e "$HOME/.config/VSCodium/User/settings.json" ]]; then
+        run mkdir -p "$HOME/.config/VSCodium/User"
+        run install -m 644 ${vscodiumDefaultSettings} "$HOME/.config/VSCodium/User/settings.json"
+      fi
+    '';
 
     # To nie działa do końca, bo potrza xfconf poniżej. Można zastąpić package'ami
     gtk = let
