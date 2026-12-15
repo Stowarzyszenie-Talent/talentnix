@@ -1,11 +1,11 @@
 {
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-25.05";
-  inputs.talentnix = {
-    url = "github:Stowarzyszenie-Talent/talentnix";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
+  inputs.home-manager = {
+    url = "github:nix-community/home-manager/release-26.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  inputs.home-manager = {
-    url = "github:nix-community/home-namager";
+  inputs.talentnix = {
+    url = "github:Stowarzyszenie-Talent/talentnix";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
