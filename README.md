@@ -27,11 +27,15 @@ Steps:
      - pay attention to the prompt about clearing the user's home
      - if prompted, enter the GRUB password and the Linux root password from the `talentopy/root-install` entry in TalentPass
 
-Installation requires a writable disk of at least 32 GiB and replaces its partition table. The installer uses `systemd-repart` to size `/`, `/home`, `/worker` and swap according to the disk capacity, with at least 24 GiB for `/`. The BIOS boot and EFI partitions have fixed sizes.
+Installation replaces the disk's partition table. The installer uses `systemd-repart` (`installer/repart.d`) to size `/`, `/home`, `/worker` and swap according to the disk capacity, with at least 24 GiB for `/`. The BIOS boot and EFI partitions have fixed sizes. If the machine has a single disk of at least 300 GiB, the installer uses it without asking for the device path; otherwise it asks for the device.
 
 The installer reads per-host settings from `/config/<MAC>` and the hostname from `/hostname/<MAC>` under the Flash base URL. The base is `https://flash.talent.edu.pl/talentnix` on `master` and `https://flash.talent.edu.pl/oinix` on `oi`.
 
 To fetch password hashes automatically, set `SET_GRUB_PWD=true` with `GRUB_PWD_FILE`, and `SET_ROOT_PWD=true` with `ROOT_PWD_FILE`, in the per-host configuration. Both files must be served over HTTPS and contain one line. The GRUB file takes a `grub-mkpasswd-pbkdf2` hash, and the root file takes a yescrypt or SHA-512 crypt hash. The installer prompts for a password if automatic fetching is disabled, the URL is missing, the download fails, or the hash is invalid. Both hashes are stored under `/var/lib/talentnix` on the installed system.
+
+### talentcfg-client
+
+Each talentop's `/etc/nixos/flake.nix` adds the [talentcfg client](https://git.kuraczyk.net/st/talentcfg-client) as its own `talentcfg` input and configures the service there (see `installer/template/flake.nix`). The ISO carries the client already built from this repo's `talentcfg-client` input, so installing does not compile it. To ship a new client version on the ISO, run `nix flake update talentcfg-client` here and build a new ISO.
 
 ### Updating
 

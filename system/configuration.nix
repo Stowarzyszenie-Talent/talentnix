@@ -19,7 +19,6 @@ in
     efiSysMountPoint = "/boot/efi";
   };
   boot.loader.timeout = 1;
-  boot.initrd.verbose = false;
   boot.consoleLogLevel = 0;
   boot.kernelParams = [ "quiet" "udev.log_level=3" ];
 
@@ -30,6 +29,11 @@ in
   };
 
   time.timeZone = "Europe/Warsaw";
+
+  services.chrony = {
+    enable = true;
+    servers = [ "1.1.1.1" "2.nixos.pool.ntp.org" "0.arch.pool.ntp.org" "192.168.1.1" "10.0.0.1"];
+  };
 
   networking.networkmanager.enable = config.talent.wifiLock == "";
   networking.wireless = lib.mkIf (config.talent.wifiLock != "") {
@@ -125,7 +129,7 @@ in
     # utils
     zsh eza fzf ripgrep libarchive curl wget
     # ides and text editors
-    codeblocks emacs geany nano neovim xfce.mousepad vim-full
+    codeblocks emacs geany nano neovim mousepad vim-full
     # other dev stuff
     glibc.static gcc gdb valgrind git
     # calculators

@@ -1,4 +1,4 @@
-{ config, pkgs, lib, modulesPath, nixpkgs, talentnix, home-manager, ... }:
+{ config, pkgs, lib, modulesPath, nixpkgs, talentnix, home-manager, talentcfg-client, ... }:
 
 let
   partialSystem =
@@ -17,10 +17,14 @@ let
     }).config.system.build.toplevel;
   templatePath = builtins.path { path = ./template; name = "talentnix-template"; };
   thisPath = builtins.path { path = ./..; name = "talentnix-this"; };
+  talentcfgClient = talentcfg-client.outPath;
+  crane = talentcfg-client.inputs.crane.outPath;
+  talentcfgPackage = talentcfg-client.packages.${pkgs.stdenv.hostPlatform.system}.default;
   storeContents = [
     partialSystem
     # replaceVars is so bad.
     templatePath thisPath
+    talentcfgClient crane talentcfgPackage
   ];
 in
 {
@@ -58,6 +62,7 @@ in
         bash
         nixos-install-tools
         coreutils
+        findutils
         dosfstools
         e2fsprogs
         grub2
@@ -70,7 +75,7 @@ in
         template = templatePath;
         repartDefinitions = "${./repart.d}";
         this = thisPath;
-        inherit nixpkgs partialSystem;
+        inherit nixpkgs partialSystem talentcfgClient crane talentcfgPackage;
         hm = home-manager;
         stateVersion = config.system.nixos.release;
       };
