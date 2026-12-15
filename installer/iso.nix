@@ -17,8 +17,6 @@ let
     }).config.system.build.toplevel;
   templatePath = builtins.path { path = ./template; name = "talentnix-template"; };
   thisPath = builtins.path { path = ./..; name = "talentnix-this"; };
-  # The host flake's talentcfg input (./template): the installer locks it to these sources, so
-  # it builds the same client as the one below, which the ISO carries built.
   talentcfgClient = talentcfg-client.outPath;
   crane = talentcfg-client.inputs.crane.outPath;
   talentcfgPackage = talentcfg-client.packages.${pkgs.stdenv.hostPlatform.system}.default;

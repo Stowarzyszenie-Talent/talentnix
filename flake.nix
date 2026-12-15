@@ -6,8 +6,6 @@
     url = "github:nix-community/home-manager/release-25.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
-  # Only for the installer: the ISO carries the client built, for the host flake's own
-  # talentcfg input (installer/template/flake.nix).
   inputs.talentcfg-client = {
     url = "git+https://git.kuraczyk.net/st/talentcfg-client.git?ref=main";
     inputs.nixpkgs.follows = "nixpkgs";
