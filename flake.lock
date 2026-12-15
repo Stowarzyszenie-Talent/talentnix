@@ -22,32 +22,32 @@
         ]
       },
       "locked": {
-        "lastModified": 1768949235,
-        "narHash": "sha256-TtjKgXyg1lMfh374w5uxutd6Vx2P/hU81aEhTxrO2cg=",
+        "lastModified": 1797052598,
+        "narHash": "sha256-zybrwawu3muLEEEariE7Jb8cQQV/UyjmL5q3OzTJVmU=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "75ed713570ca17427119e7e204ab3590cc3bf2a5",
+        "rev": "3be7d9ff828ecc71ea5f1228ccaa235e59c510a0",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
-        "ref": "release-25.11",
+        "ref": "release-26.11",
         "repo": "home-manager",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1769289068,
-        "narHash": "sha256-63GKn/Y+3qb7AISIpiDG7/bZ1rsqmab62ggcWLs4qC8=",
+        "lastModified": 1797340328,
+        "narHash": "sha256-cNr0W5DxfpAuEyZnyZ0sGlCLIk0cRHEVugGUa7bxb/A=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "fbe0437b19dac2f882f3e7b4efa9dbcb5a26e1a8",
+        "rev": "92499890eefc7e645adb40a187371900f98b2e8a",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "release-25.11",
+        "ref": "release-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -67,11 +67,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796911816,
-        "narHash": "sha256-G2MGCYw/FJ43xAI4UF8dsUIVnukkGWS61urIFFfpN9o=",
+        "lastModified": 1796992597,
+        "narHash": "sha256-fuEOidMGFGNWW8yCAGFU9OoLkKu+Y8UDedbL2plRFXU=",
         "ref": "main",
-        "rev": "90595bed8bd78757f5888882b242ab7e3e325fac",
-        "revCount": 33,
+        "rev": "7dcd0c306549a1813c7b126db0c02514ad6173f1",
+        "revCount": 40,
         "type": "git",
         "url": "https://git.kuraczyk.net/st/talentcfg-client.git"
       },
