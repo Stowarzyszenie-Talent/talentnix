@@ -83,6 +83,16 @@ function pick() {
     [ "$in" != "" ] && echo || true
 }
 
+function ask_unless_set() {
+	local -n setting="$1"
+	[[ -n $setting ]] && return
+	prompt "$2 [y/N]"
+	pick y N
+	if [[ $pick_result == y ]]; then
+		setting="true"
+	fi
+}
+
 if [[ $(id -u) -ne 0 ]]; then
 	exec sudo "${BASH_SOURCE[0]}" || exit 1
 fi
@@ -242,11 +252,7 @@ swapon "${partition_swap}"
 mount -o noatime -m "${partition_home}" /mnt/home
 mount -o noatime -m "${partition_workers}" /mnt/worker
 
-if [ "$useEFI" == "" ]; then
-	prompt "Use EFI (y) or BIOS (N)? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && useEFI="true"
-fi
+ask_unless_set useEFI "Use EFI (y) or BIOS (N)?"
 if [ "$useEFI" == "true" ]; then
     mount -o noatime -m "${partition_efi}" /mnt/boot/efi
     install_device="nodev"
@@ -270,20 +276,12 @@ unset grubHash rootHash
 
 nixos-generate-config --root /mnt --show-hardware-config > /mnt/etc/nixos/hardware-configuration.nix
 
-if [ "$clearHomeAlways" == "" ]; then
-	prompt "Always clear user home? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && clearHomeAlways="true"
-fi
+ask_unless_set clearHomeAlways "Always clear user home?"
 if [ "$clearHomeAlways" == "true" ]; then
     touch /mnt/etc/clear_home_always
 fi
 
-if [ "$poweroffAfterInstall" == "" ]; then
-	prompt "After installation, power off (y) or reboot (N)? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && poweroffAfterInstall="true"
-fi
+ask_unless_set poweroffAfterInstall "After installation, power off (y) or reboot (N)?"
 
 # Copy this repository to the target's nix store and override the talentnix input so that installation can be performed without having access to this repository.
 nix copy --offline --no-require-sigs --to /mnt @this@ @nixpkgs@ @hm@ @talentcfgClient@ @crane@ @talentcfgPackage@ @partialSystem@
