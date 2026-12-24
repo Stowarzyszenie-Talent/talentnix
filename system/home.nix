@@ -3,7 +3,7 @@
 let
   obozUrl = "https://oboz.talent.edu.pl";
   wyzwUrl = "https://wyzwania.programuj.edu.pl";
-  cppKeyWhen = "(editorLangId == c || editorLangId == cpp) && !inDebugMode";
+  cppKeyWhen = "(editorLangId == c || editorLangId == cpp || !editorTextFocus) && !inDebugMode";
   cCppCompileRun = pkgs.vscode-utils.buildVscodeMarketplaceExtension {
     mktplcRef = {
       publisher = "danielpinto8zz6";
@@ -45,7 +45,7 @@ let
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.jq ];
     postPatch = (old.postPatch or "") + ''
       jq --arg when '${cppKeyWhen}' \
-        '.contributes.keybindings += [{ key: "ctrl+f5", command: "code-runner.run", when: $when }]' \
+        '.contributes.keybindings |= map(select(.command != "code-runner.run")) + [{ key: "ctrl+f5", command: "code-runner.run", when: $when }]' \
         package.json > package.json.new
       mv package.json.new package.json
     '';
@@ -138,6 +138,7 @@ in
         "extensions.autoUpdate" = false;
         "extensions.autoCheckUpdates" = false;
         "security.workspace.trust.enabled" = false;
+        "terminal.integrated.commandsToSkipShell" = [ "extension.Debug" "code-runner.run" ];
 
         "clangd.path" = "${pkgs.clang-tools}/bin/clangd";
         "clangd.checkUpdates" = false;
@@ -163,6 +164,13 @@ in
         run mkdir -p "$HOME/.config/VSCodium/User"
         run install -m 644 ${vscodiumDefaultSettings} "$HOME/.config/VSCodium/User/settings.json"
       fi
+    '';
+
+    xdg.configFile."clangd/config.yaml".text = ''
+      If:
+        PathMatch: .*\.c
+      CompileFlags:
+        Remove: [-std=c++23]
     '';
 
     # To nie działa do końca, bo potrza xfconf poniżej. Można zastąpić package'ami
