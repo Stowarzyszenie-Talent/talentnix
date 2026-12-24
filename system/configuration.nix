@@ -20,7 +20,8 @@ in
   };
   boot.loader.timeout = 1;
   boot.consoleLogLevel = 0;
-  boot.kernelParams = [ "quiet" "udev.log_level=3" ];
+  boot.kernelParams = [ "quiet" "udev.log_level=3" "resumeflags=x-systemd.device-timeout=30s" ];
+  boot.resumeDevice = lib.mkIf (config.swapDevices != [ ]) (lib.mkDefault (lib.head config.swapDevices).device);
 
   nix.settings = {
     allowed-users = [ "root" "@wheel" "@home-manager-nix" ];
@@ -163,6 +164,7 @@ in
         #DISK_APM_LEVEL_ON_BAT = "254 254";
       };
     };
+    upower.criticalPowerAction = "Hibernate";
     # Remap Copilot key to RControl
     keyd = {
       enable = true;

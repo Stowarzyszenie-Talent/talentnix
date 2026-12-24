@@ -37,6 +37,12 @@ To fetch password hashes automatically, set `SET_GRUB_PWD=true` with `GRUB_PWD_F
 
 Each talentop's `/etc/nixos/flake.nix` adds the [talentcfg client](https://git.kuraczyk.net/st/talentcfg-client) as its own `talentcfg` input and configures the service there (see `installer/template/flake.nix`). The ISO carries the client already built from this repo's `talentcfg-client` input, so installing does not compile it. To ship a new client version on the ISO, run `nix flake update talentcfg-client` here and build a new ISO.
 
+### Hibernation
+
+A talentop hibernates to its swap partition, which the installer makes 32 GiB on every disk it accepts. It can be started from the "Log Out" window or with `systemctl hibernate`, and happens on its own when the battery is critically low. Closing the lid still suspends.
+
+Resuming is not a boot: the home folder is not cleared, even if it is set to be cleared on every boot. A talentop that gets this configuration through an update has to be rebooted once before it can hibernate in BIOS mode.
+
 ### Updating
 
 If the nixos release in this repo was changed, then it is preferable to
