@@ -1,13 +1,17 @@
 {
   inputs.nixpkgs = {
-    url = "github:NixOS/nixpkgs/release-25.11";
+    url = "github:NixOS/nixpkgs/release-26.11";
   };
   inputs.home-manager = {
-    url = "github:nix-community/home-manager/release-25.11";
+    url = "github:nix-community/home-manager/release-26.11";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+  inputs.talentcfg-client = {
+    url = "git+https://git.kuraczyk.net/st/talentcfg-client.git?ref=main";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { self, nixpkgs, home-manager, ... }: {
+  outputs = { self, nixpkgs, home-manager, talentcfg-client, ... }: {
     nixosModules.default = {
       imports = [
         home-manager.nixosModules.home-manager
@@ -19,7 +23,7 @@
     nixosConfigurations.installer-x86_64-linux = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = {
-        inherit nixpkgs home-manager;
+        inherit nixpkgs home-manager talentcfg-client;
         talentnix = self;
       };
       modules = [

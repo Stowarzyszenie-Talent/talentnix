@@ -56,7 +56,6 @@ function hash_grub_password() {
 	printf '%s\n' "${output##* }"
 }
 
-# Prints the hash served at URL $2 when fetching is enabled ($1 == true).
 function fetch_password_hash() {
 	[[ $1 == true && -n $2 ]] || return 1
 	curl --fail --silent --show-error --max-time 10 --proto '=https' -- "$2"
@@ -84,21 +83,23 @@ function pick() {
     [ "$in" != "" ] && echo || true
 }
 
+function ask_unless_set() {
+	local -n setting="$1"
+	[[ -n $setting ]] && return
+	prompt "$2 [y/N]"
+	pick y N
+	if [[ $pick_result == y ]]; then
+		setting="true"
+	fi
+}
+
 if [[ $(id -u) -ne 0 ]]; then
 	exec sudo "${BASH_SOURCE[0]}" || exit 1
 fi
 
-function print_devices() {
-	found=()
-	while read -rd $'\0' path; do
-		found+=("$path")
-	done < <(find /dev/ -regex "$2" -print0)
-
-	if [[ ${#found[@]} -gt 0 ]]; then
-		IFS=' '
-		log "$1: ${found[*]}"
-		IFS=$'\t\n'
-	fi
+function list_disks() {
+	lsblk -d -n -b -o NAME,SIZE |
+		awk -v min="$min_size_bytes" '$1 ~ /^(nvme[0-9]+n[0-9]+|sd[a-z]+|vd[a-z]+)$/ && $2 >= min {print "/dev/" $1}'
 }
 
 function try_ping() {
@@ -135,7 +136,6 @@ clearHomeAlways="${CLEAR_HOME_ALWAYS:-}"
 useEFI="${USE_EFI:-}"
 poweroffAfterInstall="${POWEROFF_AFTER_INSTALL:-}"
 
-# GRUB: SET_GRUB_PWD=true + GRUB_PWD_FILE (single-line grub-mkpasswd-pbkdf2 hash), otherwise prompt.
 grubHashPattern='^grub\.pbkdf2\.sha512\.[1-9][0-9]*\.([[:xdigit:]]{2})+\.[[:xdigit:]]{128}$'
 grubHash=$(fetch_password_hash "${SET_GRUB_PWD:-}" "${GRUB_PWD_FILE:-}") || grubHash=""
 if [[ ! $grubHash =~ $grubHashPattern ]]; then
@@ -145,7 +145,6 @@ if [[ ! $grubHash =~ $grubHashPattern ]]; then
 	[[ $grubHash =~ $grubHashPattern ]] || abort "Invalid GRUB password hash."
 fi
 
-# Root: SET_ROOT_PWD=true + ROOT_PWD_FILE (single-line yescrypt or SHA-512 crypt hash), otherwise prompt.
 rootHashPattern='^(\$y\$[./A-Za-z0-9]+\$[./A-Za-z0-9]+\$[./A-Za-z0-9]{43}|\$6\$(rounds=[0-9]+\$)?[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86})$'
 rootHash=$(fetch_password_hash "${SET_ROOT_PWD:-}" "${ROOT_PWD_FILE:-}") || rootHash=""
 if [[ ! $rootHash =~ $rootHashPattern ]]; then
@@ -155,8 +154,8 @@ if [[ ! $rootHash =~ $rootHashPattern ]]; then
 	[[ $rootHash =~ $rootHashPattern ]] || abort "Invalid root password hash."
 fi
 
-# Smallest disk the repart.d definitions fit on.
-min_size_gibibytes=32;
+# TODO: read from /install/size??
+min_size_gibibytes=300;
 min_size_bytes="$((min_size_gibibytes*1024*1024*1024))"
 
 if [ $(lsblk -d -n -o NAME | grep -E "^(nvme|sd|vd)" | wc -l) -eq 1 ] &&
@@ -168,22 +167,21 @@ if [ $(lsblk -d -n -o NAME | grep -E "^(nvme|sd|vd)" | wc -l) -eq 1 ] &&
     fi
     read -r install_device <<< "/dev/$(lsblk -d -n -o NAME | grep -E "^(nvme|sd|vd)")"
 else
-	log "Available devices:"
-	lsblk -d -o NAME,SIZE
+	mapfile -t disks < <(list_disks)
+	[[ ${#disks[@]} -gt 0 ]] || abort "No disk of at least $min_size_gibibytes GiB found."
+
+	log "Available devices (at least $min_size_gibibytes GiB):"
+	lsblk -d -o PATH,SIZE,MODEL -- "${disks[@]}"
 	echo
-	print_devices "sd" "/dev/sd[a-Z]+"
-	print_devices "vd" "/dev/vd[a-Z]+"
-	print_devices "nvme" "/dev/nvme[0-9]+n[0-9]+"
 
 	while true; do
 		prompt "Installation device path:"
 		read -r install_device
 
-		if [[ -b $install_device && $(lsblk -dno TYPE -- "$install_device") == disk ]]; then
-			break
-		else
-			err "$install_device is not a whole disk"
-		fi
+		for disk in "${disks[@]}"; do
+			[[ $install_device == "$disk" ]] && break 2
+		done
+		err "$install_device is not one of the available devices"
 	done
 fi
 
@@ -204,16 +202,26 @@ log "Unmounting partitions"
 umount -Rq /mnt || true
 swapoff -a
 
-log "Formatting $install_device with systemd-repart"
+log "Partitioning $install_device with systemd-repart"
 
-# Partitions are created and numbered in the order of the repart.d files (10-bios ... 60-swap),
-# so they match the partition_* paths above.
-systemd-repart --definitions="@repartDefinitions@" --empty=force --dry-run=no --discard=no --seed=random "$install_device"
+wipefs --all --quiet "$install_device"
+udevadm settle
+
+systemd-repart --definitions="@repartDefinitions@" --empty=force --dry-run=no --discard=no --seed=random --no-pager "$install_device"
 udevadm settle
 
 for partition in "$partition_bios_grub" "$partition_efi" "$partition_root" "$partition_home" "$partition_workers" "$partition_swap"; do
 	[[ -b $partition ]] || abort "Partition $partition was not created."
 done
+
+log "Formatting partitions"
+
+mkfs.fat -I -F32 -n EFI "${partition_efi}"
+mkfs.ext4 -q -F -L talentnix-root "${partition_root}"
+mkfs.ext4 -q -F -L talentnix-home "${partition_home}"
+mkfs.ext4 -q -F -L talentnix-worker "${partition_workers}"
+
+udevadm trigger --settle -- "$partition_efi" "$partition_root" "$partition_home" "$partition_workers" "$partition_swap"
 
 log "Generating default configuration"
 
@@ -244,11 +252,7 @@ swapon "${partition_swap}"
 mount -o noatime -m "${partition_home}" /mnt/home
 mount -o noatime -m "${partition_workers}" /mnt/worker
 
-if [ "$useEFI" == "" ]; then
-	prompt "Use EFI (y) or BIOS (N)? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && useEFI="true"
-fi
+ask_unless_set useEFI "Use EFI (y) or BIOS (N)?"
 if [ "$useEFI" == "true" ]; then
     mount -o noatime -m "${partition_efi}" /mnt/boot/efi
     install_device="nodev"
@@ -262,7 +266,6 @@ sed -i "s,&wifiLock&,$wifiLock,g" /mnt/etc/nixos/flake.nix
 sed -i "s,&install_device&,$install_device,g" /mnt/etc/nixos/flake.nix
 sed -i "s,&_stateVersion&,@stateVersion@,g" /mnt/etc/nixos/flake.nix
 
-# The template reads both hashes from /var/lib/talentnix (hashedPasswordFile).
 install -d -m 0700 /mnt/var/lib/talentnix
 (
 	umask 077
@@ -273,29 +276,23 @@ unset grubHash rootHash
 
 nixos-generate-config --root /mnt --show-hardware-config > /mnt/etc/nixos/hardware-configuration.nix
 
-if [ "$clearHomeAlways" == "" ]; then
-	prompt "Always clear user home? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && clearHomeAlways="true"
-fi
+ask_unless_set clearHomeAlways "Always clear user home?"
 if [ "$clearHomeAlways" == "true" ]; then
     touch /mnt/etc/clear_home_always
 fi
 
-if [ "$poweroffAfterInstall" == "" ]; then
-	prompt "After installation, power off (y) or reboot (N)? [y/N]"
-    pick y N
-    [[ $pick_result == y ]] && poweroffAfterInstall="true"
-fi
+ask_unless_set poweroffAfterInstall "After installation, power off (y) or reboot (N)?"
 
 # Copy this repository to the target's nix store and override the talentnix input so that installation can be performed without having access to this repository.
-nix copy --offline --no-require-sigs --to /mnt @this@ @nixpkgs@ @hm@ @partialSystem@
+nix copy --offline --no-require-sigs --to /mnt @this@ @nixpkgs@ @hm@ @talentcfgClient@ @crane@ @talentcfgPackage@ @partialSystem@
 (
     cd /mnt/etc/nixos;
     nix flake lock --offline --no-use-registries \
         --override-input talentnix @this@ \
         --override-input nixpkgs @nixpkgs@ \
-        --override-input home-manager @hm@
+        --override-input home-manager @hm@ \
+        --override-input talentcfg @talentcfgClient@ \
+        --override-input talentcfg/crane @crane@
 )
 
 nixos-install --no-channel-copy --no-root-password --flake /mnt/etc/nixos#"$hostname"
